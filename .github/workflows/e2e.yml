@@ -1,0 +1,28 @@
+name: E2E
+on: [pull_request]
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 9 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: 'pnpm' }
+      - run: pnpm install --frozen-lockfile
+      - name: Deploy Preview to Vercel
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+          working-directory: .
+        id: vercel
+      - name: Install Playwright
+        run: npx playwright install --with-deps
+      - name: Run E2E on preview
+        env:
+          BASE_URL: ${{ steps.vercel.outputs.preview-url }}
+        run: pnpm test:e2e
